@@ -1,0 +1,108 @@
+1. Hibakezelés
+
+    - Strukturált hibalogok (timestamp, error type, stack trace)
+    - Retry logika API hívásoknál (pl. 3 próbálkozás exponential backoff‑pal)
+    - Graceful fallback: ha nem jön le a kép, helyettesítő placeholder jelenjen meg
+    - Timeout kezelés: API hívás max 2–3 másodperc
+    - Network error külön kezelése
+    - JSON schema validálás: ellenőrzöd, hogy a kapott API válasz tényleg olyan, amilyennek lennie kell
+
+Példa retry + timeout:
+
+import requests
+from requests.adapters import HTTPAdapter, Retry
+
+session = requests.Session()
+retries = Retry(total=3, backoff_factor=0.5)
+session.mount("https://", HTTPAdapter(max_retries=retries))
+
+def fetch_image(url):
+    try:
+        response = session.get(url, timeout=3)
+        response.raise_for_status()
+        return response.content
+    except requests.exceptions.Timeout:
+        log("Timeout while fetching image")
+    except requests.exceptions.RequestException as e:
+        log(f"Network error: {e}")
+
+-------------------------------------------------
+
+2. Architektúra: moduláris, rétegezett felépítés
+
+Javasolt struktúra:
+    - /app - UI logika 
+    - /core - játéklogika (párok kezelése, állapotgép)
+    - /services - API hívások, cache, képletöltés
+    - /utils - segédfüggvények, logger
+    - /config - API kulcsok, beállítások
+    - main.py - belépési pont
+
+-------------------------------------------------
+
+3. Játékélmény turbózás (UX)
+
+    - Animációk (flip animation, fade-in, fade-out)
+    - Hangok (kártyafordítás, nyerés)
+    - Dark mode / light mode
+    - Profilok (név, statisztikák)
+    - Nehézségi szintek (4x4, 6x6, 8x8)
+    - Időmérő + pontszámítás
+    - Leaderboard (akár lokális, akár online)
+    - Képtémák (állatok, városok, fantasy, stb.)
+
+-------------------------------------------------
+
+4. Állapotgép (state machine)
+
+A profi játékok nem if‑ekkel kezelik a logikát, hanem állapotgéppel.
+Állapotok:
+    - IDLE
+    - FIRST_CARD_FLIPPED
+    - SECOND_CARD_FLIPPED
+    - CHECKING MATCH
+    - GAME OVER
+
+-------------------------------------------------
+
+5. Unit tesztek (pytest)
+
+    - párok felismerése
+    - API válasz validálása
+    - Hibakezelés
+    - időmérő logika 
+    - state machine működése
+
+-------------------------------------------------
+
+6. Build rendszer: telepítés nélkül futtatható
+
+Opciók:
+    - PyInstaller -> .exe Windowsra
+    - Briefcase -> natív app (Windows, macOS, Linux)
+    - Docker -> konténerben futtatható
+
+-------------------------------------------------
+
+7. Dokumentáció + README + architektúra diagram
+
+Mit tartalmazzon?
+    - projekt célja
+    - architektúra diagram
+    - modulok leírása
+    - API működése
+    - telepítése útmutató
+    - képernyőképek
+    - changelog
+
+-------------------------------------------------
+
+8. Extra funkciók, amik nagyon impresszívek
+
+    - cache rendszer (képek helyi gyorsítótára)
+    - offline mód
+    - képek előtöltése háttérszálon
+    - multiplayer mód (két játékos váltott fordulókkal)
+    - AI ellenfél (random vagy "okos" választás)
+    - plugin rendszer (új témák könnyen hozzáadhatók)
+    - REST API a játékhoz (pl. statisztikák lekérése)
