@@ -1,9 +1,10 @@
 import customtkinter as ct
-from gameTable import GameTable
+from gameTable import GameEngine
 import time
 import requests
 from PIL import Image
 import io
+from gameState import GameState
 
 BACK_COLOR = "#8E8E8E"
 API_KEY = "iEzSmRhJnpfwWRaJFGI7yfDNfUSaVjA31EHYD6RKsavlNiY15YCw2r8s"
@@ -20,97 +21,42 @@ class Window:
         self.app.mainloop()
 
     def set_window_size(self):
-        height = self.game_table.cards.shape[0] * CARD_SIZE + (self.game_table.cards.shape[0] + 2) * (CARD_SIZE // 5)
-        width = self.game_table.cards.shape[1] * CARD_SIZE + (self.game_table.cards.shape[1] + 2) * (CARD_SIZE // 5)
+        height = self.game_engine.r * CARD_SIZE + (self.game_engine.r + 2) * (CARD_SIZE // 5)
+        width = self.game_engine.c * CARD_SIZE + (self.game_engine.c+ 2) * (CARD_SIZE // 5)
         self.app.geometry(f"{width}x{height}")
-
-    def remove_card(self, r: int, c: int):
-        button = self.buttons[r][c]
-        button.grid_forget()
-        button = ct.CTkLabel(self.app, fg_color="transparent", text="", height=CARD_SIZE, width=CARD_SIZE)
-        button.grid(row=r, column=c, columnspan=1)
-
-    def flip_back_card(self, r: int, c: int):
-        button = self.buttons[r][c]
-        button.configure(fg_color=BACK_COLOR, state="normal", image=None)
-        button.image = None
 
     def restart_game(self):
         for widget in self.app.winfo_children():
             widget.destroy()
 
-        self.game_table = GameTable(self.pair_num)
+        self.game_engine = GameEngine(self.pair_num)
         self.set_window_size()
-        self.game_table.restart()
-
         self.generate_cards()
 
-    def button_callback(self, r: int, c: int):
-        card = self.game_table.cards[r][c]
-        if card.flipped or card.found or self.game_table.num_of_flipped == 2:
-            return
-
-        self.game_table.flip_card(r, c)
-
-        image = ct.CTkImage(light_image=self.photos[card.value - 1], dark_image=self.photos[card.value - 1], size=(CARD_SIZE, CARD_SIZE))
-        self.buttons[r][c].configure(image=image)
-        self.buttons[r][c].image = image
-        self.app.update()
-
-        if self.game_table.num_of_flipped == 2:
-            fr, fc = self.game_table.first_flipped
-            sr, sc = self.game_table.second_flipped
-
-            if self.game_table.pair_found():
-                time.sleep(1)
-                self.remove_card(fr, fc)
-                self.remove_card(sr, sc)
-
-                self.game_table.flip_back_cards(True)
-                if self.game_table.game_over():
-                    for widget in self.app.winfo_children():
-                        widget.destroy()
-
-                    game_over = ct.CTkLabel(self.app, text="Nyertél!", font=("Arial", 48, "bold"), text_color="black")
-                    game_over.place(relx=0.5, rely=0.4, anchor="center")
-
-                    restart_btn = ct.CTkButton(self.app, text="Új játék", command=self.restart_game, fg_color=BACK_COLOR, text_color="black", font=("Arial", 15, "bold"), hover_color=BACK_COLOR, corner_radius=0)
-                    restart_btn.place(relx=0.5, rely=0.6, anchor="center")
-                
-            else:
-                time.sleep(1)
-
-                self.flip_back_card(fr, fc)
-                self.flip_back_card(sr, sc)
-
-                self.game_table.flip_back_cards(False)
-
-        self.app.update()
-
     def generate_cards(self):
-        for i in range(self.game_table.cards.shape[1]):
+        for i in range(self.game_engine.c):
             self.app.grid_columnconfigure(i, weight=1)
 
-        for i in range(self.game_table.cards.shape[0]):
+        for i in range(self.game_engine.r):
             self.app.grid_rowconfigure(i, weight=1)
 
         self.buttons = []
 
-        for r in range(self.game_table.cards.shape[0]):
+        for r in range(self.game_engine.r):
             tmp = []
-            for c in range(self.game_table.cards.shape[1]):
+            for c in range(self.game_engine.c):
                 button = ct.CTkLabel(self.app, text="", 
-                                      height=CARD_SIZE, width=CARD_SIZE, 
-                                      corner_radius=0,
-                                      border_width=0,
-                                      fg_color=BACK_COLOR)
+                                        height=CARD_SIZE, width=CARD_SIZE, 
+                                        corner_radius=0,
+                                        border_width=0,
+                                        fg_color=BACK_COLOR)
                 button.image = None
                 button.bind("<Button-1>", lambda event, r=r, c=c: self.button_callback(r, c))
                 button.grid(row=r, column=c, columnspan=1)
                 tmp.append(button)
             self.buttons.append(tmp)
 
-        self.get_images(self.game_table.num_of_pairs)
+        self.get_images(self.game_engine.num_of_pairs)
 
     def resize_and_crop(self, pil: Image):
         w, h = pil.size
@@ -149,5 +95,60 @@ class Window:
             pil = Image.open(io.BytesIO(data))
             pil = self.resize_and_crop(pil)
             self.photos.append(pil)
+    
+    def remove_card(self, x):
+        (r, c) = x
+        button = self.buttons[r][c]
+        button.grid_forget()
+        button = ct.CTkLabel(self.app, fg_color="transparent", text="", height=CARD_SIZE, width=CARD_SIZE)
+        button.grid(row=r, column=c, columnspan=1)
 
-a = Window(10)
+    def flip_back_card(self, x):
+        (r, c) = x
+        button = self.buttons[r][c]
+        button.configure(fg_color=BACK_COLOR, state="normal", image=None)
+        button.image = None
+
+    def game_over(self):
+        for widget in self.app.winfo_children():
+            widget.destroy()
+
+        game_over = ct.CTkLabel(self.app, text="Nyertél!", font=("Arial", 48, "bold"), text_color="black")
+        game_over.place(relx=0.5, rely=0.4, anchor="center")
+
+        restart_btn = ct.CTkButton(self.app, text="Új játék", command=self.restart_game, fg_color=BACK_COLOR, text_color="black", font=("Arial", 15, "bold"), hover_color=BACK_COLOR, corner_radius=0)
+        restart_btn.place(relx=0.5, rely=0.6, anchor="center")
+
+    def button_callback(self, r: int, c: int):
+        result = self.game_engine.flip_card(r, c)
+        
+        if result["event"] == "ignore":
+            return
+
+        card = self.game_engine.cards[r, c]
+
+        image = ct.CTkImage(light_image=self.photos[card], dark_image=self.photos[card], size=(CARD_SIZE, CARD_SIZE))
+        self.buttons[r][c].configure(image=image)
+        self.buttons[r][c].image = image
+        self.app.update()
+
+        if result["event"] != "first_flip":
+            time.sleep(1)
+
+            f, s = result["cards"]
+
+            if result["event"] == "match":
+                self.remove_card(f)
+                self.remove_card(s)
+
+                if result["game_over"]:
+                    self.game_over()
+
+            elif result["event"] == "no_match":
+                self.flip_back_card(f)
+                self.flip_back_card(s)
+
+            self.app.update()
+
+    
+a = Window(2)
