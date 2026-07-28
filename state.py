@@ -1,6 +1,6 @@
 from enum import Enum
 
-class GameState(Enum):
+class State(Enum):
     IDLE = 1
     FIRST_FLIPPED = 2
     SECOND_FLIPPED = 3

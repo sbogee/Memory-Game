@@ -1,9 +1,9 @@
 import numpy as np
 import random
 import math
-from gameState import GameState
+from state import State
 
-class GameEngine:
+class Engine:
     def __init__(self, pairs: int):
         def best_layout(n: int):
             for rows in range(int(math.sqrt(n)), 0, -1):
@@ -26,19 +26,19 @@ class GameEngine:
         self.first_card = None
         self.second_card = None
         self.pairs_found = 0
-        self.state = GameState.IDLE
+        self.state = State.IDLE
 
     def handle_match(self):
         self.pairs_found += 1
         self.set_basic_state()
 
         if self.pairs_found == self.num_of_pairs:
-            self.state = GameState.GAME_OVER
+            self.state = State.GAME_OVER
 
     def set_basic_state(self):
         self.first_card = None
         self.second_card = None
-        self.state = GameState.IDLE
+        self.state = State.IDLE
 
     def check_match(self):
         if self.first_card[0] == self.second_card[0]:
@@ -49,19 +49,19 @@ class GameEngine:
             return False
 
     def flip_card(self, r, c):
-        if self.state == GameState.IDLE:
+        if self.state == State.IDLE:
             self.first_card = (self.cards[r][c], r, c)
-            self.state = GameState.FIRST_FLIPPED
+            self.state = State.FIRST_FLIPPED
 
             return { "event": "first_flip" }
 
-        elif self.state == GameState.FIRST_FLIPPED:
+        elif self.state == State.FIRST_FLIPPED:
             if r == self.first_card[1] and c == self.first_card[2]:
                 return { "event": "ignore" }
 
             else:
                 self.second_card = (self.cards[r][c], r, c)
-                self.state = GameState.SECOND_FLIPPED
+                self.state = State.SECOND_FLIPPED
 
                 fr = self.first_card[1]
                 fc = self.first_card[2]
@@ -74,7 +74,7 @@ class GameEngine:
                 if is_match:                    
                     return { "event": "match",
                              "cards": [(fr, fc), (sr, sc)], 
-                             "game_over": self.state == GameState.GAME_OVER }
+                             "game_over": self.state == State.GAME_OVER }
 
                 return { "event": "no_match",
                          "cards": [(fr, fc), (sr, sc)] }

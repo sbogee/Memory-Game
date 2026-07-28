@@ -1,10 +1,9 @@
 import customtkinter as ct
-from gameTable import GameEngine
+from engine import Engine
 import time
 import requests
 from PIL import Image
 import io
-from gameState import GameState
 
 BACK_COLOR = "#8E8E8E"
 API_KEY = "iEzSmRhJnpfwWRaJFGI7yfDNfUSaVjA31EHYD6RKsavlNiY15YCw2r8s"
@@ -14,6 +13,10 @@ class Window:
     def __init__(self, pair_num: int):
         self.app = ct.CTk()
         self.app.title("Memory Game")
+
+        self.back_pil = Image.new("RGB", (CARD_SIZE, CARD_SIZE), BACK_COLOR)
+
+        self.animation_running = False
 
         self.pair_num = pair_num
         self.restart_game()
@@ -29,7 +32,7 @@ class Window:
         for widget in self.app.winfo_children():
             widget.destroy()
 
-        self.game_engine = GameEngine(self.pair_num)
+        self.game_engine = Engine(self.pair_num)
         self.set_window_size()
         self.generate_cards()
 
@@ -45,12 +48,15 @@ class Window:
         for r in range(self.game_engine.r):
             tmp = []
             for c in range(self.game_engine.c):
+                img = ct.CTkImage(light_image=self.back_pil,
+                                  dark_image=self.back_pil,
+                                  size=(CARD_SIZE, CARD_SIZE))
                 button = ct.CTkLabel(self.app, text="", 
-                                        height=CARD_SIZE, width=CARD_SIZE, 
-                                        corner_radius=0,
-                                        border_width=0,
-                                        fg_color=BACK_COLOR)
-                button.image = None
+                                     height=CARD_SIZE, width=CARD_SIZE, 
+                                     corner_radius=0,
+                                     border_width=0,
+                                     image=img)
+                button.image = img
                 button.bind("<Button-1>", lambda event, r=r, c=c: self.button_callback(r, c))
                 button.grid(row=r, column=c, columnspan=1)
                 tmp.append(button)
@@ -96,19 +102,55 @@ class Window:
             pil = self.resize_and_crop(pil)
             self.photos.append(pil)
     
-    def remove_card(self, x):
-        (r, c) = x
+    def remove_card(self, r, c, img, step=0):
         button = self.buttons[r][c]
+
+        self.animation_running = True
+
+        if step < 15:
+            w = CARD_SIZE - step * (CARD_SIZE // 15)
+            image = ct.CTkImage(light_image=img, dark_image=img, size=(w, w))
+            button.configure(image=image)
+            button.image = image
+            button.after(10, lambda: self.remove_card(r, c, img, step+1))
+            return
+        
         button.grid_forget()
         button = ct.CTkLabel(self.app, fg_color="transparent", text="", height=CARD_SIZE, width=CARD_SIZE)
         button.grid(row=r, column=c, columnspan=1)
 
-    def flip_back_card(self, x):
-        (r, c) = x
-        button = self.buttons[r][c]
-        button.configure(fg_color=BACK_COLOR, state="normal", image=None)
-        button.image = None
+        self.animation_running = False
 
+    def flip_card(self, button, upwards, card_image, step=0):
+        self.animation_running = True
+        if step <= 10:
+            w = CARD_SIZE - step * (CARD_SIZE // 10)
+            w = max(1, w)
+            img = self.back_pil if upwards else card_image
+
+        elif step == 11:
+            w = 1
+            img = card_image if upwards else self.back_pil
+
+        elif 12 <= step <= 22:
+            w = (step - 11) * (CARD_SIZE // 10) 
+            w = min(CARD_SIZE, w)
+            img = card_image if upwards else self.back_pil
+
+        else:
+            w = CARD_SIZE
+            img = card_image if upwards else self.back_pil
+
+        image = ct.CTkImage(light_image=img, dark_image=img, size=(w, CARD_SIZE))
+        button.configure(image=image)
+        button.image = image
+
+        if step < 23:
+            button.after(10, lambda: self.flip_card(button, upwards, card_image, step + 1))
+        else: 
+            self.animation_running = False
+            return
+        
     def game_over(self):
         for widget in self.app.winfo_children():
             widget.destroy()
@@ -125,30 +167,32 @@ class Window:
         if result["event"] == "ignore":
             return
 
-        card = self.game_engine.cards[r, c]
-
-        image = ct.CTkImage(light_image=self.photos[card], dark_image=self.photos[card], size=(CARD_SIZE, CARD_SIZE))
-        self.buttons[r][c].configure(image=image)
-        self.buttons[r][c].image = image
-        self.app.update()
-
-        if result["event"] != "first_flip":
-            time.sleep(1)
-
-            f, s = result["cards"]
-
-            if result["event"] == "match":
-                self.remove_card(f)
-                self.remove_card(s)
-
-                if result["game_over"]:
-                    self.game_over()
-
-            elif result["event"] == "no_match":
-                self.flip_back_card(f)
-                self.flip_back_card(s)
-
+        self.flip_card(self.buttons[r][c], True, self.photos[self.game_engine.cards[r][c]])
+        while self.animation_running:
             self.app.update()
 
-    
-a = Window(2)
+        if result["event"] == "first_flip":
+            return
+
+        time.sleep(0.5)
+
+        (rf, cf), (rs, cs) = result["cards"]
+
+        if result["event"] == "match":
+            self.remove_card(rf, cf, self.photos[self.game_engine.cards[rf][cf]])
+            self.remove_card(rs, cs, self.photos[self.game_engine.cards[rs][cs]])
+            while self.animation_running:
+                self.app.update()
+
+            if result["game_over"]:
+                self.game_over()
+
+        elif result["event"] == "no_match":
+            self.flip_card(self.buttons[rf][cf], False, self.photos[self.game_engine.cards[rf][cf]])
+            self.flip_card(self.buttons[rs][cs], False, self.photos[self.game_engine.cards[rs][cs]])
+            while self.animation_running:
+                self.app.update()
+
+        self.app.update()
+
+a = Window(5)

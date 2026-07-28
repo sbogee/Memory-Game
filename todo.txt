@@ -1,3 +1,27 @@
+DONE:
+
+3. Játékélmény turbózás (UX)
+
+    - Animációk (flip animation, fade-in, fade-out)
+
+-------------------------------------------------
+
+4. Állapotgép (state machine)
+
+A profi játékok nem if‑ekkel kezelik a logikát, hanem állapotgéppel.
+Állapotok:
+    - IDLE
+    - FIRST_CARD_FLIPPED
+    - SECOND_CARD_FLIPPED
+    - CHECKING MATCH
+    - GAME OVER
+
+-------------------------------------------------
+
+-------------------------------------------------
+
+-------------------------------------------------
+
 1. Hibakezelés
 
     - Strukturált hibalogok (timestamp, error type, stack trace)
@@ -42,7 +66,6 @@ Javasolt struktúra:
 
 3. Játékélmény turbózás (UX)
 
-    - Animációk (flip animation, fade-in, fade-out)
     - Hangok (kártyafordítás, nyerés)
     - Dark mode / light mode
     - Profilok (név, statisztikák)
@@ -50,18 +73,6 @@ Javasolt struktúra:
     - Időmérő + pontszámítás
     - Leaderboard (akár lokális, akár online)
     - Képtémák (állatok, városok, fantasy, stb.)
-
--------------------------------------------------
-
-4. Állapotgép (state machine)
-
-A profi játékok nem if‑ekkel kezelik a logikát, hanem állapotgéppel.
-Állapotok:
-    - IDLE
-    - FIRST_CARD_FLIPPED
-    - SECOND_CARD_FLIPPED
-    - CHECKING MATCH
-    - GAME OVER
 
 -------------------------------------------------
 
