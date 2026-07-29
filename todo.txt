@@ -1,5 +1,17 @@
 DONE:
 
+2. Architektúra: moduláris, rétegezett felépítés
+
+Javasolt struktúra:
+    - /app - UI logika 
+    - /core - játéklogika (párok kezelése, állapotgép)
+    - /services - API hívások, cache, képletöltés
+    - /utils - segédfüggvények, logger
+    - /config - API kulcsok, beállítások
+    - main.py - belépési pont
+
+-------------------------------------------------
+
 3. Játékélmény turbózás (UX)
 
     - Animációk (flip animation, fade-in, fade-out)
@@ -49,18 +61,6 @@ def fetch_image(url):
         log("Timeout while fetching image")
     except requests.exceptions.RequestException as e:
         log(f"Network error: {e}")
-
--------------------------------------------------
-
-2. Architektúra: moduláris, rétegezett felépítés
-
-Javasolt struktúra:
-    - /app - UI logika 
-    - /core - játéklogika (párok kezelése, állapotgép)
-    - /services - API hívások, cache, képletöltés
-    - /utils - segédfüggvények, logger
-    - /config - API kulcsok, beállítások
-    - main.py - belépési pont
 
 -------------------------------------------------
 

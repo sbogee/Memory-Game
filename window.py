@@ -1,27 +1,38 @@
 import customtkinter as ct
 from engine import Engine
 import time
-import requests
 from PIL import Image
-import io
-
-BACK_COLOR = "#8E8E8E"
-API_KEY = "iEzSmRhJnpfwWRaJFGI7yfDNfUSaVjA31EHYD6RKsavlNiY15YCw2r8s"
-CARD_SIZE = 100
+from image_service import ImageService
+from config import CARD_SIZE, BACK_COLOR
 
 class Window:
     def __init__(self, pair_num: int):
         self.app = ct.CTk()
         self.app.title("Memory Game")
 
+        self.image_service = ImageService()
+
         self.back_pil = Image.new("RGB", (CARD_SIZE, CARD_SIZE), BACK_COLOR)
 
         self.animation_running = False
+        self.after_ids = []
 
         self.pair_num = pair_num
         self.restart_game()
 
+        self.app.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def run(self):
         self.app.mainloop()
+
+    def on_close(self):
+        for aid in self.after_ids:
+            try:
+                self.app.after_cancel(aid)
+            except:
+                pass
+
+        self.app.destroy()
 
     def set_window_size(self):
         height = self.game_engine.r * CARD_SIZE + (self.game_engine.r + 2) * (CARD_SIZE // 5)
@@ -35,6 +46,7 @@ class Window:
         self.game_engine = Engine(self.pair_num)
         self.set_window_size()
         self.generate_cards()
+        self.photos = self.image_service.get_images("dog face", 30)
 
     def generate_cards(self):
         for i in range(self.game_engine.c):
@@ -62,46 +74,6 @@ class Window:
                 tmp.append(button)
             self.buttons.append(tmp)
 
-        self.get_images(self.game_engine.num_of_pairs)
-
-    def resize_and_crop(self, pil: Image):
-        w, h = pil.size
-
-        # 1) Arányos kicsinyítés: rövidebbik oldal = 100 px
-        if w < h:
-            scale = CARD_SIZE / w
-        else:
-            scale = CARD_SIZE / h
-
-        new_w = int(w * scale)
-        new_h = int(h * scale)
-
-        pil = pil.resize((new_w, new_h), Image.LANCZOS)
-
-        # 2) Középre vágás 100x100-ra
-        left = (new_w - CARD_SIZE) // 2
-        top = (new_h - CARD_SIZE) // 2
-        right = left + CARD_SIZE
-        bottom = top + CARD_SIZE
-
-        pil = pil.crop((left, top, right, bottom))
-        return pil
-
-    def get_images(self, count: int, query="dog face"):
-        url = f"https://api.pexels.com/v1/search?query={query}&per_page={count}"
-        headers = {"Authorization": API_KEY}
-
-        response = requests.get(url, headers=headers).json()
-        photos = response["photos"]
-
-        self.photos = []
-
-        for p in photos:
-            data = requests.get(p["src"]["medium"]).content
-            pil = Image.open(io.BytesIO(data))
-            pil = self.resize_and_crop(pil)
-            self.photos.append(pil)
-    
     def remove_card(self, r, c, img, step=0):
         button = self.buttons[r][c]
 
@@ -112,7 +84,8 @@ class Window:
             image = ct.CTkImage(light_image=img, dark_image=img, size=(w, w))
             button.configure(image=image)
             button.image = image
-            button.after(10, lambda: self.remove_card(r, c, img, step+1))
+            aid = button.after(10, lambda: self.remove_card(r, c, img, step+1))
+            self.after_ids.append(aid)
             return
         
         button.grid_forget()
@@ -146,7 +119,8 @@ class Window:
         button.image = image
 
         if step < 23:
-            button.after(10, lambda: self.flip_card(button, upwards, card_image, step + 1))
+            aid = button.after(10, lambda: self.flip_card(button, upwards, card_image, step + 1))
+            self.after_ids.append(aid)
         else: 
             self.animation_running = False
             return
@@ -194,5 +168,3 @@ class Window:
                 self.app.update()
 
         self.app.update()
-
-a = Window(5)
