@@ -1,8 +1,7 @@
 from window import Window
 
 def main():
-    pairs = 5
-    app = Window(pairs)
+    app = Window()
     app.run()
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ Javasolt struktúra:
 3. Játékélmény turbózás (UX)
 
     - Animációk (flip animation, fade-in, fade-out)
+    - Nehézségi szintek (2x2, 4x4, 6x6)
 
 -------------------------------------------------
 
@@ -67,12 +68,9 @@ def fetch_image(url):
 3. Játékélmény turbózás (UX)
 
     - Hangok (kártyafordítás, nyerés)
-    - Dark mode / light mode
     - Profilok (név, statisztikák)
-    - Nehézségi szintek (4x4, 6x6, 8x8)
     - Időmérő + pontszámítás
     - Leaderboard (akár lokális, akár online)
-    - Képtémák (állatok, városok, fantasy, stb.)
 
 -------------------------------------------------
 
